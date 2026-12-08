@@ -10,7 +10,7 @@ Simulasi CAT Seleksi Kompetensi Dasar (TWK, TIU, TKP) untuk web dan Android. Off
 
 ## Web
 
-Buka `web/index.html` di browser. Untuk online: unggah isi folder `web/` ke hosting statis apa pun.
+Online: https://inipausss.github.io/SIMULASI-SKD-CASN/ (aktifkan sekali di Settings → Pages → Source: **GitHub Actions**). Offline: buka `web/index.html` di browser.
 
 ## Android
 

@@ -1,0 +1,18 @@
+# Simulasi SKD CASN
+
+Simulasi CAT Seleksi Kompetensi Dasar (TWK, TIU, TKP) untuk web dan Android. Offline, tanpa server.
+
+- Tryout 110 soal / 100 menit atau tanpa batas waktu, dengan ambang batas formasi umum (TWK 65, TIU 80, TKP 166; KepmenPANRB 674/2026 menurut pemberitaan)
+- Latihan per bidang dan subtopik
+- Simpan otomatis, riwayat, analisis subtopik, pembahasan
+- Tampilan bergaya macOS, mode terang/gelap
+
+## Web
+
+Buka `web/index.html` di browser. Untuk online: unggah isi folder `web/` ke hosting statis apa pun.
+
+## Menambah soal
+
+Edit `web/soal.js`, lalu jalankan `node test.js` (angka jumlah soal di tes ikut disesuaikan).
+
+Soal ditulis khusus untuk proyek ini dan bukan soal resmi BKN. Font Plus Jakarta Sans berlisensi OFL (`web/OFL.txt`).

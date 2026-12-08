@@ -1,5 +1,5 @@
 'use strict';
-const SECTIONS = {TWK:{nama:'Wawasan Kebangsaan',pg:65}, TIU:{nama:'Intelegensia Umum',pg:80}, TKP:{nama:'Karakteristik Pribadi',pg:166}};
+const SECTIONS = {TWK:{nama:'Wawasan Kebangsaan',pg:65, n:30}, TIU:{nama:'Intelegensia Umum',pg:80, n:35}, TKP:{nama:'Karakteristik Pribadi',pg:166, n:45}};
 const MENIT = 100;
 
 // ans = indeks opsi asli (bukan posisi tampil). null = kosong.
@@ -24,10 +24,14 @@ function acak(a) {
   return a;
 }
 
-function buatSesi({sec, sub, jumlah, waktu}) {
+// Soal yang paling jarang keluar di riwayat didahulukan; yang setara tetap acak.
+function buatSesi({sec, sub, jumlah, waktu}, riwayat = []) {
+  const pernah = {};
+  for (const s of riwayat) for (const x of s.soal) pernah[x] = (pernah[x] || 0) + 1;
   const soal = (sec ? [sec] : Object.keys(SECTIONS)).flatMap(k => {
     const idx = BANK[k].map((q, i) => i).filter(i => !sub || BANK[k][i][0] === sub);
-    return acak(idx).slice(0, jumlah || idx.length).map(i => [k, i]);
+    const n = sec ? jumlah || idx.length : SECTIONS[k].n;
+    return acak(idx).sort((a, b) => (pernah[[k, a]] || 0) - (pernah[[k, b]] || 0)).slice(0, n).map(i => [k, i]);
   });
   return {
     judul: sec ? `Latihan ${sub || sec}` : 'Tryout SKD', tryout: !sec, soal,
@@ -52,7 +56,7 @@ if (typeof document !== 'undefined') {
   };
 
   function mulai(opsi) {
-    const jalan = () => { sesi = buatSesi(opsi); save('sesi', sesi); location.hash = '#/ujian'; };
+    const jalan = () => { sesi = buatSesi(opsi, riwayat); save('sesi', sesi); location.hash = '#/ujian'; };
     sesi ? tanya('Sesi yang belum selesai akan dihapus. Mulai sesi baru?', jalan) : jalan();
   }
 

@@ -11,6 +11,12 @@ Simulasi CAT Seleksi Kompetensi Dasar (TWK, TIU, TKP) untuk web dan Android. Off
 
 Buka `web/index.html` di browser. Untuk online: unggah isi folder `web/` ke hosting statis apa pun.
 
+## Android
+
+APK dibuat otomatis: tab **Actions** → run **APK** terbaru → unduh `SimulasiSKD-apk`. Atau buka folder `android/` di Android Studio.
+
+APK ini memuat isi `web/` di dalam WebView, jadi perubahan tampilan cukup di satu tempat.
+
 ## Menambah soal
 
 Edit `web/soal.js`, lalu jalankan `node test.js` (angka jumlah soal di tes ikut disesuaikan).

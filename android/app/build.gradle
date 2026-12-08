@@ -1,0 +1,15 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "id.simulasiskd"
+    compileSdk 35
+    defaultConfig {
+        applicationId "id.simulasiskd"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+    // Satu sumber untuk web dan Android
+    sourceSets.main.assets.srcDirs = ["../../web"]
+}

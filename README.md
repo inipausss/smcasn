@@ -6,7 +6,7 @@ Simulasi CAT Seleksi Kompetensi Dasar (TWK, TIU, TKP) untuk web dan Android. Off
 - Tryout 110 soal / 100 menit atau tanpa batas waktu, dengan ambang batas formasi umum (TWK 65, TIU 80, TKP 166; KepmenPANRB 674/2026 menurut pemberitaan)
 - Latihan per bidang dan subtopik
 - Simpan otomatis, riwayat, analisis subtopik, pembahasan
-- Tampilan bergaya macOS, mode terang/gelap
+- Tampilan gaya aplikasi mobile, mode terang/gelap
 
 ## Web
 

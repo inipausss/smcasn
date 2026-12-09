@@ -68,47 +68,67 @@ if (typeof document !== 'undefined') {
     location.replace('#/hasil/0');
   }
 
+  const maskot = (senang = true) => `<svg class="maskot" viewBox="0 0 120 130" aria-hidden="true">
+    <path d="M22 40 26 20l18 12M98 40 94 20 76 32" fill="#8fb6ff"/>
+    <rect x="16" y="28" width="88" height="96" rx="42" fill="#8fb6ff"/><ellipse cx="60" cy="98" rx="28" ry="24" fill="#e8f0ff"/>
+    <circle cx="42" cy="62" r="19" fill="#fff"/><circle cx="78" cy="62" r="19" fill="#fff"/>
+    <circle cx="44" cy="${senang ? 62 : 67}" r="9" fill="#0e1630"/><circle cx="76" cy="${senang ? 62 : 67}" r="9" fill="#0e1630"/>
+    <circle cx="47" cy="${senang ? 59 : 64}" r="3" fill="#fff"/><circle cx="79" cy="${senang ? 59 : 64}" r="3" fill="#fff"/>
+    <path d="M53 76h14l-7 10z" fill="#ffb020"/><path d="M60 8 98 23 60 38 22 23z" fill="#0e1630"/><path d="M98 23v18" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/></svg>`;
+  const wajah = lulus => `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${lulus === undefined ? 'var(--soft)' : lulus ? '#2fc46b' : '#ff8fc0'}"/>${lulus === undefined ? '' :
+    `<circle cx="14" cy="17" r="3" fill="#0e1630"/><circle cx="26" cy="17" r="3" fill="#0e1630"/><path d="${lulus ? 'M13 25q7 7 14 0' : 'M14 29q6-6 12 0'}" fill="none" stroke="#0e1630" stroke-width="2.5" stroke-linecap="round"/>`}</svg>`;
   const tombol = (act, label, cls = '', extra = '') => `<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
   const opsiHuruf = n => 'ABCDE'[n];
 
   const views = {
     beranda() {
-      const last = riwayat.find(r => r.tryout), n = last && nilai(last);
-      return `<h1>Selamat belajar</h1><p class="dim">Simulasi CAT Seleksi Kompetensi Dasar.</p>
-      ${sesi ? `<div class="card mt row between"><div><h3>${esc(sesi.judul)} belum selesai</h3><span class="dim small">${sesi.ans.filter(a => a != null).length} dari ${sesi.soal.length} terjawab</span></div><a class="btn primary" href="#/ujian" style="text-decoration:none">Lanjutkan</a></div>` : ''}
-      <div class="card mt"><h3>Tryout SKD lengkap</h3><p class="dim">110 soal: 30 TWK, 35 TIU, 45 TKP.</p>
-        <div class="row mt">${tombol('tryout', `Mulai · ${MENIT} menit`, 'primary', 'data-waktu="1"')}${tombol('tryout', 'Tanpa batas waktu')}</div></div>
-      <h2>Ambang batas formasi umum</h2>
-      <div class="cards">${Object.entries(SECTIONS).map(([k, v]) => `<div class="card"><div class="dim small">${k} · ${v.nama}</div><div class="big">${v.pg}</div>${n ? `<div class="small ${n.bidang[k].skor >= v.pg ? 'ok' : 'no'}">Terakhir: ${n.bidang[k].skor}</div>` : ''}</div>`).join('')}</div>`;
+      const tryout = riwayat.filter(r => r.tryout), hasil = tryout.map(nilai), n = hasil[0];
+      const jam = new Date().getHours(), salam = jam < 11 ? 'pagi' : jam < 15 ? 'siang' : jam < 18 ? 'sore' : 'malam';
+      const tujuh = tryout.slice(0, 7).reverse();
+      return `<p class="dim">${new Date().toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long'})}</p><h1>Selamat ${salam}!</h1>
+      <div class="hero"><div class="bubble">${sesi ? 'Sesimu belum selesai. Lanjut, yuk!' : n?.lulus ? 'Tryout terakhirmu lolos. Pertahankan!' : n ? 'Sedikit lagi. Kita coba lagi?' : 'Aku siap menemanimu belajar!'}</div>${maskot()}
+        <div class="glass"><div>Skor terbaik<b>${hasil.length ? Math.max(...hasil.map(h => h.total)) : '–'}</b></div><div>Sesi selesai<b>${riwayat.length}</b></div></div></div>
+      ${sesi ? `<a class="btn cta" href="#/ujian">Lanjutkan ${esc(sesi.judul)} · ${sesi.ans.filter(a => a != null).length}/${sesi.soal.length}</a>` : ''}
+      ${tombol('tryout', `Mulai tryout · ${MENIT} menit`, 'cta', 'data-waktu="1"')}
+      <div class="row" style="justify-content:center">${tombol('tryout', 'atau kerjakan tanpa batas waktu', 'link')}</div>
+      <h2>Latihan cepat 15 soal</h2>
+      <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k}" data-act="latih" data-sec="${k}" data-n="15"><b>${k}</b><small>${v.nama}</small><span class="big">${n ? n.bidang[k].skor : v.pg}</span><small>${n ? 'terakhir · min. ' + v.pg : 'ambang batas'}</small></button>`).join('')}</div>
+      <h2>7 tryout terakhir</h2>
+      <div class="days">${[0,1,2,3,4,5,6].map(i => {
+        const r = tujuh[i];
+        if (!r) return `<span>${wajah()}<span class="dim">–</span></span>`;
+        const h = nilai(r);
+        return `<a href="#/hasil/${riwayat.indexOf(r)}" aria-label="Tryout ${i + 1}, ${h.total}, ${h.lulus ? 'lolos' : 'belum lolos'}">${wajah(h.lulus)}${h.total}</a>`;
+      }).join('')}</div>`;
     },
     latihan() {
-      return `<h1>Latihan</h1><p class="dim">Tanpa batas waktu, fokus per bidang atau subtopik.</p>` +
+      return `<h1>Latihan</h1><p class="dim">Tanpa batas waktu. Pilih yang mau diasah.</p>` +
         Object.entries(SECTIONS).map(([k, v]) => {
           const subs = [...new Set(BANK[k].map(q => q[0]))];
-          return `<h2>${k} · ${v.nama}</h2><div class="list">
-          <div><b>Semua ${k}</b><span class="row">${tombol('latih', '15 soal', '', `data-sec="${k}" data-n="15"`)}${tombol('latih', `${BANK[k].length} soal`, 'primary', `data-sec="${k}"`)}</span></div>
-          ${subs.map(s => `<div><span>${s} <span class="dim small">· ${BANK[k].filter(q => q[0] === s).length}</span></span>${tombol('latih', 'Mulai', '', `data-sec="${k}" data-sub="${s}"`)}</div>`).join('')}</div>`;
+          return `<div class="banner ${k} mt"><h3>${k} · ${v.nama}</h3><div class="row mt">${tombol('latih', '15 soal', '', `data-sec="${k}" data-n="15"`)}${tombol('latih', `Semua ${BANK[k].length} soal`, '', `data-sec="${k}"`)}</div></div>
+          <div class="list mt">${subs.map(s => `<div><span><b>${s}</b> <span class="dim small">· ${BANK[k].filter(q => q[0] === s).length} soal</span></span>${tombol('latih', 'Mulai', '', `data-sec="${k}" data-sub="${s}"`)}</div>`).join('')}</div>`;
         }).join('');
     },
     ujian() {
       if (!sesi) return `<h1>Tidak ada sesi aktif</h1><p><a href="#/beranda">Kembali ke beranda</a></p>`;
       const c = sesi.cur, [sec, i] = sesi.soal[c], [sub, q, opsi] = BANK[sec][i];
-      return `<div class="row between"><div><b>${esc(sesi.judul)}</b><div class="dim small">Soal ${c + 1} dari ${sesi.soal.length} · ${sec} · ${sub}</div></div><div class="timer" id="timer" role="timer"></div></div>
-      <div class="exam"><div class="card"><p class="q">${esc(q)}</p>
-        ${sesi.urut[c].map((o, n) => `<button class="opt" data-act="jawab" data-o="${o}" aria-pressed="${sesi.ans[c] === o}"><b>${opsiHuruf(n)}</b>${esc(opsi[o])}</button>`).join('')}
-        <div class="row between mt">${tombol('geser', 'Sebelumnya', '', `data-d="-1" ${c ? '' : 'disabled'}`)}${tombol('ragu', 'Ragu-ragu', 'flag', `aria-pressed="${sesi.ragu[c]}"`)}${tombol('geser', 'Berikutnya', 'primary', `data-d="1" ${c < sesi.soal.length - 1 ? '' : 'disabled'}`)}</div></div>
-        <div class="card"><b class="small">${sesi.ans.filter(a => a != null).length}/${sesi.soal.length} terjawab</b>
+      const isi = sesi.ans.filter(a => a != null).length;
+      return `<div class="row between"><a class="round" href="#/beranda" aria-label="Kembali, sesi tetap tersimpan">‹</a><div style="text-align:center"><b>${esc(sesi.judul)}</b><div class="dim small">Soal ${c + 1} dari ${sesi.soal.length}</div></div><div class="timer" id="timer" role="timer"></div></div>
+      <div class="bar full mt" style="background:var(--soft)"><i style="width:${100 * isi / sesi.soal.length}%;background:var(--accent)"></i></div>
+      <div class="exam"><div><div class="card"><p class="dim small">${sec} · ${sub}</p><p class="q">${esc(q)}</p>
+        ${sesi.urut[c].map((o, n) => `<button class="opt" data-act="jawab" data-o="${o}" aria-pressed="${sesi.ans[c] === o}"><b>${opsiHuruf(n)}</b>${esc(opsi[o])}</button>`).join('')}</div>
+        <div class="dock">${tombol('geser', 'Kembali', '', `data-d="-1" ${c ? '' : 'disabled'}`)}${tombol('ragu', 'Ragu-ragu', 'flag', `aria-pressed="${sesi.ragu[c]}"`)}${tombol('geser', 'Lanjut', 'primary', `data-d="1" ${c < sesi.soal.length - 1 ? '' : 'disabled'}`)}</div></div>
+        <div class="card"><b class="small">${isi}/${sesi.soal.length} terjawab</b>
           <div class="grid">${sesi.soal.map((_, n) => `<button data-act="loncat" data-n="${n}" class="${sesi.ragu[n] ? 'flagged' : sesi.ans[n] != null ? 'done' : ''} ${n === c ? 'now' : ''}" aria-label="Soal ${n + 1}">${n + 1}</button>`).join('')}</div>
-          <div class="mt">${tombol('akhiri', 'Selesaikan ujian')}</div></div></div>`;
+          ${tombol('akhiri', 'Selesaikan ujian', 'cta')}</div></div>`;
     },
     hasil(x) {
       const s = riwayat[x];
       if (!s) return views.riwayat();
       const n = nilai(s);
       return `<h1>${esc(s.judul)}</h1><p class="dim">${new Date(s.akhir).toLocaleString('id-ID')} · ${Math.round((s.akhir - s.mulai) / 60000)} menit</p>
-      <div class="card mt"><div class="big">${n.total} <span class="dim small">dari ${n.maks}</span></div>
-        ${n.lulus === null ? '' : `<b class="${n.lulus ? 'ok' : 'no'}">${n.lulus ? 'Memenuhi ambang batas' : 'Belum memenuhi ambang batas'}</b>`}</div>
-      <div class="cards mt">${Object.entries(n.bidang).map(([k, b]) => `<div class="card"><div class="dim small">${k}</div><div class="big ${s.tryout ? b.skor >= SECTIONS[k].pg ? 'ok' : 'no' : ''}">${b.skor}</div><div class="dim small">${s.tryout ? 'minimal ' + SECTIONS[k].pg : 'dari ' + b.maks}</div></div>`).join('')}</div>
+      <div class="hero"><div><div class="big" style="font-size:48px">${n.total}</div><div>dari ${n.maks}</div>${n.lulus === null ? '' : `<b>${n.lulus ? 'Memenuhi ambang batas' : 'Belum memenuhi ambang batas'}</b>`}</div>${maskot(n.lulus ?? n.total >= n.maks / 2)}</div>
+      <div class="tiles mt">${Object.entries(n.bidang).map(([k, b]) => `<div class="tile ${k}" style="cursor:default"><b>${k}</b><span class="big">${b.skor}</span><small>${s.tryout ? (b.skor >= SECTIONS[k].pg ? '✓ lolos' : '✗ kurang') + ' · min. ' + SECTIONS[k].pg : 'dari ' + b.maks}</small><span class="bar full"><i style="width:${100 * b.skor / b.maks}%"></i></span></div>`).join('')}</div>
       <h2>Penguasaan subtopik, terlemah di atas</h2><div class="list">${Object.entries(n.sub).sort((a, b) => a[1].skor / a[1].maks - b[1].skor / b[1].maks).map(([k, v]) => `<div><span>${k}</span><span class="row"><span class="bar"><i style="width:${100 * v.skor / v.maks}%"></i></span><b class="small">${Math.round(100 * v.skor / v.maks)}%</b></span></div>`).join('')}</div>
       <h2>Pembahasan</h2>${s.soal.map(([sec, i], c) => {
         const [sub, q, opsi, bahas] = BANK[sec][i];
@@ -144,7 +164,9 @@ if (typeof document !== 'undefined') {
 
   function render(atas) {
     const [, nama = 'beranda', arg] = location.hash.split('/');
+    const gulir = $('.grid')?.scrollTop;
     app.innerHTML = (views[nama] || views.beranda)(+arg || 0);
+    if (!atas && gulir) $('.grid').scrollTop = gulir;
     document.querySelectorAll('nav a').forEach(a => a.hash === '#/' + nama ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     document.body.className = nama;
     if (atas) { app.scrollTop = 0; scrollTo(0, 0); }
@@ -182,7 +204,9 @@ if (typeof document !== 'undefined') {
   let tema = load('tema', 0);
   const pakaiTema = () => {
     document.documentElement.dataset.theme = tema === 2 || (!tema && gelap.matches) ? 'dark' : 'light';
-    $('#tema').textContent = 'Tema: ' + MODE[tema];
+    $('#tema span').textContent = MODE[tema];
+    $('#tema').title = $('#tema').ariaLabel = 'Tema: ' + MODE[tema];
+    $('meta[name=theme-color]').content = document.documentElement.dataset.theme === 'dark' ? '#05070f' : '#cfe0ff';
   };
   $('#tema').onclick = () => { tema = (tema + 1) % 3; save('tema', tema); pakaiTema(); };
   gelap.addEventListener('change', pakaiTema);

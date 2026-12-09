@@ -25,16 +25,29 @@ function acak(a) {
 }
 
 // Soal yang paling jarang keluar di riwayat didahulukan; yang setara tetap acak.
-function buatSesi({sec, sub, jumlah, waktu}, riwayat = []) {
+// TWK/TIU salah = bukan kunci; TKP dianggap kurang bila di bawah 4 poin. Kosong tidak dihitung salah.
+const keliru = (sec, ans) => ans != null && poin(sec, ans) < (sec === 'TKP' ? 4 : 5);
+
+// Soal yang jawaban terakhirnya masih keliru (riwayat urut terbaru dulu).
+function daftarSalah(riwayat) {
+  const terakhir = new Map();
+  for (const s of riwayat) s.soal.forEach(([sec, i], n) => {
+    const k = sec + ':' + i;
+    if (s.ans[n] != null && !terakhir.has(k)) terakhir.set(k, keliru(sec, s.ans[n]) && [sec, i]);
+  });
+  return [...terakhir.values()].filter(Boolean);
+}
+
+function buatSesi({sec, sub, jumlah, waktu, daftar}, riwayat = []) {
   const pernah = {};
   for (const s of riwayat) for (const x of s.soal) pernah[x] = (pernah[x] || 0) + 1;
-  const soal = (sec ? [sec] : Object.keys(SECTIONS)).flatMap(k => {
+  const soal = daftar ? acak(daftar) : (sec ? [sec] : Object.keys(SECTIONS)).flatMap(k => {
     const idx = BANK[k].map((q, i) => i).filter(i => !sub || BANK[k][i][0] === sub);
     const n = sec ? jumlah || idx.length : SECTIONS[k].n;
     return acak(idx).sort((a, b) => (pernah[[k, a]] || 0) - (pernah[[k, b]] || 0)).slice(0, n).map(i => [k, i]);
   });
   return {
-    judul: sec ? `Latihan ${sub || sec}` : 'Tryout SKD', tryout: !sec, soal,
+    judul: daftar ? 'Ulang soal salah' : sec ? `Latihan ${sub || sec}` : 'Tryout SKD', tryout: !sec && !daftar, soal,
     urut: soal.map(() => acak([0,1,2,3,4])), ans: soal.map(() => null), ragu: soal.map(() => false),
     cur: 0, mulai: Date.now(), batas: waktu ? Date.now() + MENIT * 60000 : null
   };
@@ -80,6 +93,14 @@ if (typeof document !== 'undefined') {
   const tombol = (act, label, cls = '', extra = '') => `<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
   const opsiHuruf = n => 'ABCDE'[n];
 
+  const SARING = {
+    semua: ['Semua', () => true],
+    salah: ['Salah', (s, c) => keliru(s.soal[c][0], s.ans[c])],
+    ragu: ['Ragu-ragu', (s, c) => s.ragu[c]],
+    kosong: ['Kosong', (s, c) => s.ans[c] == null]
+  };
+  let saring = 'semua';
+
   const views = {
     beranda() {
       const tryout = riwayat.filter(r => r.tryout), hasil = tryout.map(nilai), n = hasil[0];
@@ -91,6 +112,7 @@ if (typeof document !== 'undefined') {
       ${sesi ? `<a class="btn cta" href="#/ujian">Lanjutkan ${esc(sesi.judul)} · ${sesi.ans.filter(a => a != null).length}/${sesi.soal.length}</a>` : ''}
       ${tombol('tryout', `Mulai tryout · ${MENIT} menit`, 'cta', 'data-waktu="1"')}
       <div class="row" style="justify-content:center">${tombol('tryout', 'atau kerjakan tanpa batas waktu', 'link')}</div>
+      ${daftarSalah(riwayat).length ? `<div class="card mt row between"><div><h3>${daftarSalah(riwayat).length} soal masih salah</h3><span class="dim small">Hilang dari daftar setelah dijawab benar</span></div>${tombol('ulang', 'Latih ulang', 'primary')}</div>` : ''}
       <h2>Latihan cepat 15 soal</h2>
       <div class="tiles">${Object.entries(SECTIONS).map(([k, v]) => `<button class="tile ${k}" data-act="latih" data-sec="${k}" data-n="15"><b>${k}</b><small>${v.nama}</small><span class="big">${n ? n.bidang[k].skor : v.pg}</span><small>${n ? 'terakhir · min. ' + v.pg : 'ambang batas'}</small></button>`).join('')}</div>
       <h2>7 tryout terakhir</h2>
@@ -129,8 +151,11 @@ if (typeof document !== 'undefined') {
       return `<h1>${esc(s.judul)}</h1><p class="dim">${new Date(s.akhir).toLocaleString('id-ID')} · ${Math.round((s.akhir - s.mulai) / 60000)} menit</p>
       <div class="hero"><div><div class="big" style="font-size:48px">${n.total}</div><div>dari ${n.maks}</div>${n.lulus === null ? '' : `<b>${n.lulus ? 'Memenuhi ambang batas' : 'Belum memenuhi ambang batas'}</b>`}</div>${maskot(n.lulus ?? n.total >= n.maks / 2)}</div>
       <div class="tiles mt">${Object.entries(n.bidang).map(([k, b]) => `<div class="tile ${k}" style="cursor:default"><b>${k}</b><span class="big">${b.skor}</span><small>${s.tryout ? (b.skor >= SECTIONS[k].pg ? '✓ lolos' : '✗ kurang') + ' · min. ' + SECTIONS[k].pg : 'dari ' + b.maks}</small><span class="bar full"><i style="width:${100 * b.skor / b.maks}%"></i></span></div>`).join('')}</div>
+      ${daftarSalah([s]).length ? tombol('ulang', `Latih ulang ${daftarSalah([s]).length} soal yang salah`, 'cta', `data-x="${x}"`) : ''}
       <h2>Penguasaan subtopik, terlemah di atas</h2><div class="list">${Object.entries(n.sub).sort((a, b) => a[1].skor / a[1].maks - b[1].skor / b[1].maks).map(([k, v]) => `<div><span>${k}</span><span class="row"><span class="bar"><i style="width:${100 * v.skor / v.maks}%"></i></span><b class="small">${Math.round(100 * v.skor / v.maks)}%</b></span></div>`).join('')}</div>
-      <h2>Pembahasan</h2>${s.soal.map(([sec, i], c) => {
+      <h2>Pembahasan</h2><div class="row chips">${Object.entries(SARING).map(([k, [label, cocok]]) => tombol('saring', `${label} ${s.soal.filter((_, c) => cocok(s, c)).length}`, saring === k ? 'primary' : '', `data-k="${k}" aria-pressed="${saring === k}"`)).join('')}</div>
+      ${s.soal.some((_, c) => SARING[saring][1](s, c)) ? '' : '<div class="card mt dim">Tidak ada soal di kelompok ini.</div>'}${s.soal.map(([sec, i], c) => {
+        if (!SARING[saring][1](s, c)) return '';
         const [sub, q, opsi, bahas] = BANK[sec][i];
         return `<div class="card mt"><div class="dim small">${c + 1}. ${sec} · ${sub}${s.ans[c] == null ? ' · <span class="no">tidak dijawab</span>' : ''}</div><p class="q">${esc(q)}</p>
         ${s.urut[c].map((o, m) => `<div class="opt ${s.ans[c] === o ? 'mine' : ''} ${o === 0 ? 'right' : ''}"><b>${opsiHuruf(m)}</b>${esc(opsi[o])}<em>${sec === 'TKP' ? poin(sec, o) + ' poin' : o === 0 ? 'Benar' : s.ans[c] === o ? '<span class="no">Salah</span>' : ''}</em></div>`).join('')}
@@ -182,6 +207,8 @@ if (typeof document !== 'undefined') {
   const aksi = {
     tryout: d => mulai({waktu: !!d.waktu}),
     latih: d => mulai({sec: d.sec, sub: d.sub, jumlah: +d.n || 0}),
+    ulang: d => mulai({daftar: daftarSalah(d.x ? [riwayat[+d.x]] : riwayat)}),
+    saring: d => { saring = d.k; render(); },
     jawab: d => sesi.ans[sesi.cur] = +d.o,
     ragu: () => sesi.ragu[sesi.cur] = !sesi.ragu[sesi.cur],
     geser: d => sesi.cur = Math.min(sesi.soal.length - 1, Math.max(0, sesi.cur + +d.d)),
@@ -222,8 +249,12 @@ if (typeof document !== 'undefined') {
   gelap.addEventListener('change', pakaiTema);
 
   pakaiTema();
+  // Bisa diinstal dan jalan offline bila dibuka lewat link (di APK sudah offline).
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
   // Pindah halaman: geser sesuai urutan tab. Browser lama langsung ganti.
   addEventListener('hashchange', () => {
+    saring = 'semua';
     if (!document.startViewTransition || !gerak()) return render(true);
     const tujuan = location.hash.split('/')[1] || 'beranda';
     document.documentElement.dataset.arah = TAB.indexOf(tujuan) < TAB.indexOf(document.body.className) ? 'mundur' : 'maju';

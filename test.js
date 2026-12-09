@@ -20,5 +20,12 @@ vm.runInNewContext(src + `
   assert.strictEqual(nilai(s).lulus, true);
   assert.deepStrictEqual([poin('TKP', 4), poin('TWK', 1), poin('TIU', null)], [1, 0, 0]);
   assert.strictEqual(buatSesi({sec: 'TIU', jumlah: 15}).soal.length, 15);
+  // soal salah: jawaban terbaru yang menentukan, kosong diabaikan
+  const lama1 = {soal: [['TWK', 0], ['TIU', 1], ['TKP', 2], ['TKP', 3]], ans: [1, 2, 1, 2]};
+  assert.strictEqual(String(daftarSalah([lama1])), 'TWK,0,TIU,1,TKP,3');
+  const baru = {soal: [['TWK', 0], ['TIU', 1]], ans: [0, null]};
+  assert.strictEqual(String(daftarSalah([baru, lama1])), 'TIU,1,TKP,3');
+  const u = buatSesi({daftar: daftarSalah([lama1])});
+  assert.deepStrictEqual([u.soal.length, u.tryout], [3, false]);
 `, {assert});
 console.log('ok');

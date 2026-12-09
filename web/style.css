@@ -61,10 +61,11 @@ button.opt{cursor:pointer}
 .grid button{font:700 12px Jakarta,sans-serif;color:inherit;aspect-ratio:1;border:0;border-radius:50%;background:var(--soft);cursor:pointer}
 .grid .done{background:var(--accent);color:#fff}.grid .flagged{background:#ffb020;color:#231600}.grid .now{box-shadow:0 0 0 2px var(--text)}
 
-nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;z-index:2;display:flex;gap:4px;padding:7px;border-radius:99px;background:var(--nav);backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--line);box-shadow:0 14px 36px #00000029}
-nav a,nav button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:48px;height:48px;padding:0 13px;border:0;border-radius:99px;background:none;color:var(--text);font:700 13px Jakarta,sans-serif;text-decoration:none;cursor:pointer}
-nav a span,nav button span{display:none}
-nav a[aria-current]{background:var(--accent);color:#fff}nav a[aria-current] span{display:inline}
+nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;z-index:2;display:flex;padding:6px;border-radius:99px;background:var(--nav);backdrop-filter:blur(20px) saturate(1.6);border:1px solid var(--line);box-shadow:0 14px 36px #00000029}
+nav a,nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:64px;height:54px;padding:0;border:0;border-radius:99px;background:none;color:var(--text);font:700 10.5px/1.2 Jakarta,sans-serif;text-decoration:none;cursor:pointer;transition:color var(--dur) var(--ease)}
+nav a[aria-current]{color:#fff}
+.pil{position:absolute;left:6px;top:6px;width:64px;height:54px;border-radius:99px;background:var(--accent);translate:calc(var(--i,0) * 64px) 0;transition:translate var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+nav.kosong .pil{opacity:0}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .maskot{height:auto;fill:initial;stroke:none}
 body.ujian nav{display:none}body.ujian main{padding-bottom:30px}
@@ -83,18 +84,19 @@ dialog::backdrop{background:#050a1c99;backdrop-filter:blur(4px)}dialog p{margin-
 }
 .list .row{flex-wrap:nowrap}
 
-/* animasi antar tab */
+/* gerakan: satu kurva easy ease untuk semuanya */
+:root{--ease:cubic-bezier(.45,0,.2,1);--dur:.5s}
+.btn,.tile,.opt,.grid button,.days>*,.round{transition:transform .3s var(--ease),background-color .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease)}
+.bar i{transition:width var(--dur) var(--ease)}
 nav{view-transition-name:menu}
-nav a[aria-current]{view-transition-name:pil}
-nav a,nav button{transition:transform .15s,background-color .2s}
-nav a:active,nav button:active{transform:scale(.88)}
-@media(prefers-reduced-motion:no-preference){
-  :root{--geser:36px}:root[data-arah=mundur]{--geser:-36px}
-  ::view-transition-old(root){animation:keluar .16s ease-in both}
-  ::view-transition-new(root){animation:masuk .34s cubic-bezier(.2,.8,.2,1) .06s both}
-  ::view-transition-group(pil),::view-transition-group(menu){animation-duration:.4s;animation-timing-function:cubic-bezier(.34,1.4,.64,1)}
-  nav a[aria-current] svg{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
-  @keyframes keluar{to{opacity:0;translate:calc(var(--geser) * -1) 0}}
-  @keyframes masuk{from{opacity:0;translate:var(--geser) 0}}
-  @keyframes pop{0%{scale:.5;rotate:-18deg}}
-}
+::view-transition-old(menu){display:none}
+::view-transition-new(menu),::view-transition-group(menu){animation:none}
+:root{--arah:1}:root[data-arah=mundur]{--arah:-1}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation:var(--dur) var(--ease) both}
+::view-transition-old(root){animation-name:keluar}
+::view-transition-new(root){animation-name:masuk}
+@keyframes keluar{to{translate:calc(var(--arah) * -100%) 0}}
+@keyframes masuk{from{translate:calc(var(--arah) * 100%) 0}}
+dialog[open]{animation:muncul .35s var(--ease)}
+@keyframes muncul{from{opacity:0;translate:0 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

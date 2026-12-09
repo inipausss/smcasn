@@ -154,6 +154,9 @@ if (typeof document !== 'undefined') {
     }
   };
 
+  const TAB = ['beranda', 'latihan', 'riwayat', 'materi', 'ujian', 'hasil'];
+  const gerak = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function detik() {
     if (!sesi?.batas) { if ($('#timer')) $('#timer').textContent = 'Bebas waktu'; return; }
     const s = Math.max(0, Math.ceil((sesi.batas - Date.now()) / 1000));
@@ -169,7 +172,10 @@ if (typeof document !== 'undefined') {
     if (!atas && gulir) $('.grid').scrollTop = gulir;
     document.querySelectorAll('nav a').forEach(a => a.hash === '#/' + nama ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     document.body.className = nama;
-    if (atas) { app.scrollTop = 0; scrollTo(0, 0); }
+    const menu = $('nav'), i = TAB.indexOf(nama);
+    menu.classList.toggle('kosong', i > 3);
+    if (i >= 0 && i < 4) menu.style.setProperty('--i', i);
+    if (atas) scrollTo(0, 0);
     detik();
   }
 
@@ -189,8 +195,12 @@ if (typeof document !== 'undefined') {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
+    const dari = sesi?.cur;
     aksi[act](b.dataset);
-    if (['jawab', 'ragu', 'geser', 'loncat'].includes(act)) { save('sesi', sesi); render(); }
+    if (!['jawab', 'ragu', 'geser', 'loncat'].includes(act)) return;
+    save('sesi', sesi); render();
+    // ganti soal: kartu meluncur dari arah yang dituju
+    if (sesi.cur !== dari && gerak()) $('.exam .card').animate([{opacity: 0, translate: `${sesi.cur > dari ? 48 : -48}px 0`}, {opacity: 1, translate: '0 0'}], {duration: 420, easing: 'cubic-bezier(.45,0,.2,1)'});
   });
   addEventListener('keydown', e => {
     if (location.hash !== '#/ujian' || !sesi || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -212,10 +222,9 @@ if (typeof document !== 'undefined') {
   gelap.addEventListener('change', pakaiTema);
 
   pakaiTema();
-  // Animasi pindah halaman; arah geser mengikuti urutan tab. Browser lama langsung ganti tanpa animasi.
-  const TAB = ['beranda', 'latihan', 'riwayat', 'materi', 'ujian', 'hasil'];
+  // Pindah halaman: geser sesuai urutan tab. Browser lama langsung ganti.
   addEventListener('hashchange', () => {
-    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return render(true);
+    if (!document.startViewTransition || !gerak()) return render(true);
     const tujuan = location.hash.split('/')[1] || 'beranda';
     document.documentElement.dataset.arah = TAB.indexOf(tujuan) < TAB.indexOf(document.body.className) ? 'mundur' : 'maju';
     document.startViewTransition(() => render(true)).ready.catch(() => {}); // dilewati bila pindah lagi

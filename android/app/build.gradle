@@ -7,8 +7,8 @@ android {
         applicationId "id.simulasiskd"
         minSdk 24
         targetSdk 35
-        versionCode 9
-        versionName "1.8"
+        versionCode 10
+        versionName "1.9"
     }
     // Satu sumber untuk web dan Android
     sourceSets.main.assets.srcDirs = ["../../web"]

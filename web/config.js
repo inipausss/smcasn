@@ -1,2 +1,2 @@
-// Isi dari Supabase: Project Settings → API. Kosong = login dimatikan.
-const SUPABASE = {url: '', key: ''};
+// Kunci publishable memang publik; data dilindungi Row Level Security (supabase.sql).
+const SUPABASE = {url: 'https://xxrgyifcylbouujicuof.supabase.co', key: 'sb_publishable_2mMiwywaE3wnzsHF4eydag_DTgMEFMJ'};

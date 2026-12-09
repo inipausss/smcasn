@@ -99,7 +99,7 @@ if (typeof document !== 'undefined') {
   let sb = null, akun = {email: null, pesan: ''};
   const pasang = async () => {
     if (!CFG || !navigator.onLine) return null;
-    if (!sb) try { sb = (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm')).createClient(CFG.url, CFG.key); }
+    if (!sb) try { sb = (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/+esm')).createClient(CFG.url, CFG.key); }
     catch { throw new Error('Tidak bisa terhubung, coba lagi saat online'); }
     return sb;
   };

@@ -121,10 +121,19 @@ if (typeof document !== 'undefined') {
   }
   const adaSesi = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch { return false; } };
   const gerbang = () => CFG && !adaSesi() && !load('lewati', false);
-  const layarMasuk = () => `<div class="masuk"><div class="hero">${maskot()}<div><h1 style="color:#fff">Simulasi SKD</h1><p>Masuk agar riwayatmu tersimpan dan sama di semua perangkat.</p></div></div>
-    <div class="card mt"><input id="em" class="inp" type="email" placeholder="Email" autocomplete="email"><input id="pw" class="inp" type="password" placeholder="Kata sandi" autocomplete="current-password">
-    ${tombol('masuk', 'Masuk', 'cta')}${akun.pesan ? `<p class="no small mt">${esc(akun.pesan)}</p>` : ''}</div>
-    <div class="row mt" style="justify-content:center">${tombol('lewati', 'Lanjut tanpa akun', 'link')}</div></div>`;
+  let daftar = false;
+  const layarMasuk = () => `<div class="masuk"><div class="hero">${maskot()}<div><h1 style="color:#fff">Simulasi SKD</h1><p>${daftar ? 'Buat akun supaya riwayatmu tersimpan dan sama di semua perangkat.' : 'Masuk agar riwayatmu tersimpan dan sama di semua perangkat.'}</p></div></div>
+    <div class="card mt"><h3>${daftar ? 'Buat akun baru' : 'Masuk'}</h3><input id="em" class="inp" type="email" placeholder="Email" autocomplete="email" value="${esc(akun.em || '')}"><input id="pw" class="inp" type="password" placeholder="Kata sandi${daftar ? ' (min. 6 karakter)' : ''}" autocomplete="${daftar ? 'new-password' : 'current-password'}">
+    ${daftar ? '<input id="pw2" class="inp" type="password" placeholder="Ulangi kata sandi" autocomplete="new-password">' : ''}
+    ${tombol('masuk', daftar ? 'Daftar' : 'Masuk', 'cta', daftar ? 'data-baru="1"' : '')}${akun.pesan ? `<p class="${akun.info ? 'dim' : 'no'} small mt">${esc(akun.pesan)}</p>` : ''}</div>
+    <div class="row mt" style="justify-content:center">${tombol('mode', daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar', 'link')}</div>
+    <div class="row" style="justify-content:center">${tombol('lewati', 'Lanjut tanpa akun', 'link')}</div></div>`;
+  // Pesan galat Supabase dalam bahasa Indonesia.
+  const pesanAuth = m => ({
+    'Invalid login credentials': 'Email atau kata sandi salah.',
+    'User already registered': 'Email ini sudah terdaftar. Silakan masuk.',
+    'Email not confirmed': 'Email belum dikonfirmasi. Cek kotak masuk emailmu.'
+  }[m] || (/rate limit/i.test(m) ? 'Terlalu banyak percobaan. Coba lagi beberapa saat.' : /password/i.test(m) ? 'Kata sandi minimal 6 karakter.' : /valid email|invalid.*email/i.test(m) ? 'Format email tidak valid.' : m));
   const kartuAkun = () => !CFG ? '' : akun.email
     ? `<div class="card mt row between"><div><b>${esc(akun.email)}</b><div class="dim small">${esc(akun.pesan || 'Tersambung')}</div></div><span class="row">${tombol('sinkron', 'Sinkron')}${tombol('keluar', 'Keluar', 'link')}</span></div>`
     : `<div class="card mt"><h3>Simpan ke akun</h3><p class="dim small">Masuk supaya riwayat sama di HP dan laptop.</p>
@@ -251,17 +260,26 @@ if (typeof document !== 'undefined') {
     latih: d => mulai({sec: d.sec, sub: d.sub, jumlah: +d.n || 0}),
     sinkron: () => { akun.pesan = 'Menyinkronkan…'; render(); sinkron(); },
     lewati: () => { save('lewati', true); render(true); },
-    keluar: async () => { await sb?.auth.signOut(); akun = {email: null, pesan: ''}; save('lewati', false); render(true); },
+    keluar: async () => { await sb?.auth.signOut(); akun = {email: null, pesan: ''}; daftar = false; save('lewati', false); render(true); },
+    mode: () => { akun.em = $('#em')?.value; daftar = !daftar; akun = {...akun, pesan: '', info: false}; render(); },
     masuk: async d => {
       try {
+        const kirim = {email: $('#em').value.trim(), password: $('#pw').value};
+        akun.em = kirim.email; // tetap terisi bila ada galat
+        if (!kirim.email || !kirim.password) throw new Error('Isi email dan kata sandi.');
+        if (d.baru) {
+          if (kirim.password.length < 6) throw new Error('Kata sandi minimal 6 karakter.');
+          if ($('#pw2') && $('#pw2').value !== kirim.password) throw new Error('Kata sandi tidak sama.');
+        }
         const c = await pasang();
         if (!c) throw new Error('Perlu internet');
-        const kirim = {email: $('#em').value.trim(), password: $('#pw').value};
+        if (d.baru && location.protocol.startsWith('http')) kirim.options = {emailRedirectTo: location.origin + location.pathname};
         const {data, error} = await (d.baru ? c.auth.signUp(kirim) : c.auth.signInWithPassword(kirim));
         if (error) throw error;
-        if (!data.session) throw new Error('Cek email untuk konfirmasi, lalu masuk');
-        sinkron('Masuk berhasil');
-      } catch (e) { akun.pesan = e.message; render(); }
+        if (!data.session) { akun.info = true; akun.pesan = 'Hampir selesai! Buka link konfirmasi yang dikirim ke emailmu, lalu masuk.'; return render(); }
+        akun.info = false;
+        sinkron(d.baru ? 'Akun dibuat' : 'Masuk berhasil');
+      } catch (e) { akun.info = false; akun.pesan = pesanAuth(e.message); render(); }
     },
     ulang: d => mulai({daftar: daftarSalah(d.x ? [riwayat[+d.x]] : riwayat)}),
     saring: d => { saring = d.k; render(); },
@@ -285,7 +303,7 @@ if (typeof document !== 'undefined') {
     // ganti soal: kartu meluncur dari arah yang dituju
     if (sesi.cur !== dari && gerak()) $('.exam .card').animate([{opacity: 0, translate: `${sesi.cur > dari ? 48 : -48}px 0`}, {opacity: 1, translate: '0 0'}], {duration: 420, easing: 'cubic-bezier(.45,0,.2,1)'});
   });
-  app.addEventListener('keydown', e => e.key === 'Enter' && e.target.matches('.inp') && app.querySelector('[data-act=masuk]:not([data-baru])')?.click());
+  app.addEventListener('keydown', e => e.key === 'Enter' && e.target.matches('.inp') && app.querySelector('[data-act=masuk]')?.click());
   addEventListener('keydown', e => {
     if (location.hash !== '#/ujian' || !sesi || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return;
     const o = 'abcde'.indexOf(e.key.toLowerCase());

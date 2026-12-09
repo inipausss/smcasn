@@ -106,7 +106,7 @@ if (typeof document !== 'undefined') {
   async function sinkron(pesan = 'Tersinkron') {
     try {
       const c = await pasang();
-      if (!c) { if (CFG) akun.pesan = 'Offline, akan sinkron nanti'; return; }
+      if (!c) { if (adaSesi()) akun.pesan = 'Offline, akan sinkron nanti'; return; }
       const {data: {session}} = await c.auth.getSession();
       akun.email = session?.user.email ?? null;
       if (!session) return;
@@ -116,9 +116,15 @@ if (typeof document !== 'undefined') {
       const {error: e2} = await c.from('skd_data').upsert({user_id: session.user.id, riwayat, diubah: new Date().toISOString()});
       if (e2) throw e2;
       akun.pesan = pesan + ' · ' + new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
-    } catch (e) { akun.pesan = 'Gagal sinkron: ' + (e.message || e); }
-    if (/^#\/(riwayat|beranda)/.test(location.hash)) render();
+    } catch (e) { if (adaSesi()) akun.pesan = 'Gagal sinkron: ' + (e.message || e); }
+    if (!/^#\/ujian/.test(location.hash)) render();
   }
+  const adaSesi = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch { return false; } };
+  const gerbang = () => CFG && !adaSesi() && !load('lewati', false);
+  const layarMasuk = () => `<div class="masuk"><div class="hero">${maskot()}<div><h1 style="color:#fff">Simulasi SKD</h1><p>Masuk agar riwayatmu tersimpan dan sama di semua perangkat.</p></div></div>
+    <div class="card mt"><input id="em" class="inp" type="email" placeholder="Email" autocomplete="email"><input id="pw" class="inp" type="password" placeholder="Kata sandi" autocomplete="current-password">
+    ${tombol('masuk', 'Masuk', 'cta')}${akun.pesan ? `<p class="no small mt">${esc(akun.pesan)}</p>` : ''}</div>
+    <div class="row mt" style="justify-content:center">${tombol('lewati', 'Lanjut tanpa akun', 'link')}</div></div>`;
   const kartuAkun = () => !CFG ? '' : akun.email
     ? `<div class="card mt row between"><div><b>${esc(akun.email)}</b><div class="dim small">${esc(akun.pesan || 'Tersambung')}</div></div><span class="row">${tombol('sinkron', 'Sinkron')}${tombol('keluar', 'Keluar', 'link')}</span></div>`
     : `<div class="card mt"><h3>Simpan ke akun</h3><p class="dim small">Masuk supaya riwayat sama di HP dan laptop.</p>
@@ -228,10 +234,11 @@ if (typeof document !== 'undefined') {
   function render(atas) {
     const [, nama = 'beranda', arg] = location.hash.split('/');
     const gulir = $('.grid')?.scrollTop;
-    app.innerHTML = (views[nama] || views.beranda)(+arg || 0);
+    const kunci = gerbang();
+    app.innerHTML = kunci ? layarMasuk() : (views[nama] || views.beranda)(+arg || 0);
     if (!atas && gulir) $('.grid').scrollTop = gulir;
     document.querySelectorAll('nav a').forEach(a => a.hash === '#/' + nama ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    document.body.className = nama;
+    document.body.className = kunci ? 'gerbang' : nama;
     const menu = $('nav'), i = TAB.indexOf(nama);
     menu.classList.toggle('kosong', i > 3);
     if (i >= 0 && i < 4) menu.style.setProperty('--i', i);
@@ -243,7 +250,8 @@ if (typeof document !== 'undefined') {
     tryout: d => mulai({waktu: !!d.waktu}),
     latih: d => mulai({sec: d.sec, sub: d.sub, jumlah: +d.n || 0}),
     sinkron: () => { akun.pesan = 'Menyinkronkan…'; render(); sinkron(); },
-    keluar: async () => { await sb?.auth.signOut(); akun = {email: null, pesan: ''}; render(); },
+    lewati: () => { save('lewati', true); render(true); },
+    keluar: async () => { await sb?.auth.signOut(); akun = {email: null, pesan: ''}; save('lewati', false); render(true); },
     masuk: async d => {
       try {
         const c = await pasang();
@@ -277,6 +285,7 @@ if (typeof document !== 'undefined') {
     // ganti soal: kartu meluncur dari arah yang dituju
     if (sesi.cur !== dari && gerak()) $('.exam .card').animate([{opacity: 0, translate: `${sesi.cur > dari ? 48 : -48}px 0`}, {opacity: 1, translate: '0 0'}], {duration: 420, easing: 'cubic-bezier(.45,0,.2,1)'});
   });
+  app.addEventListener('keydown', e => e.key === 'Enter' && e.target.matches('.inp') && app.querySelector('[data-act=masuk]:not([data-baru])')?.click());
   addEventListener('keydown', e => {
     if (location.hash !== '#/ujian' || !sesi || dlg.open || e.metaKey || e.ctrlKey || e.altKey) return;
     const o = 'abcde'.indexOf(e.key.toLowerCase());

@@ -148,3 +148,10 @@ dialog[open]{animation:muncul .35s var(--ease)}
 }
 .inp{display:block;width:100%;margin-top:8px;padding:13px 16px;border:2px solid transparent;border-radius:16px;background:var(--soft);color:var(--text);font:16px Jakarta,sans-serif}
 .inp:focus{outline:0;border-color:var(--accent)}
+
+/* layar login di awal: tanpa menu */
+body.gerbang nav,body.gerbang #tema{display:none}
+body.gerbang main{margin:auto;max-width:460px;padding:8vh 18px 40px}
+.masuk .hero{grid-template-columns:auto 1fr;align-items:center;margin-top:0}
+.masuk .hero .maskot{width:96px}.masuk .hero p{opacity:.92;margin-top:4px}
+.masuk .btn.cta{margin-top:16px}

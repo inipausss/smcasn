@@ -146,3 +146,5 @@ dialog[open]{animation:muncul .35s var(--ease)}
   .kolom.dobel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
   .kolom .chips,.banner .btn{font-size:13px}
 }
+.inp{display:block;width:100%;margin-top:8px;padding:13px 16px;border:2px solid transparent;border-radius:16px;background:var(--soft);color:var(--text);font:16px Jakarta,sans-serif}
+.inp:focus{outline:0;border-color:var(--accent)}

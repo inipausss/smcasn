@@ -25,6 +25,9 @@ function acak(a) {
 }
 
 // Soal yang paling jarang keluar di riwayat didahulukan; yang setara tetap acak.
+// Gabung riwayat dua perangkat: satu sesi = satu waktu selesai; simpan 20 terbaru.
+const gabung = (a, b) => [...new Map([...a, ...b].map(s => [s.akhir, s])).values()].sort((x, y) => y.akhir - x.akhir).slice(0, 20);
+
 // TWK/TIU salah = bukan kunci; TKP dianggap kurang bila di bawah 4 poin. Kosong tidak dihitung salah.
 const keliru = (sec, ans) => ans != null && poin(sec, ans) < (sec === 'TKP' ? 4 : 5);
 
@@ -78,6 +81,7 @@ if (typeof document !== 'undefined') {
     if (dlg.open) dlg.close();
     riwayat = [{...sesi, akhir: Date.now()}, ...riwayat].slice(0, 20); // ponytail: 20 sesi terakhir, naikkan bila perlu
     sesi = null; save('sesi', sesi); save('riwayat', riwayat);
+    sinkron();
     location.replace('#/hasil/0');
   }
 
@@ -90,6 +94,37 @@ if (typeof document !== 'undefined') {
     <path d="M53 76h14l-7 10z" fill="#ffb020"/><path d="M60 8 98 23 60 38 22 23z" fill="#0e1630"/><path d="M98 23v18" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/></svg>`;
   const wajah = lulus => `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${lulus === undefined ? 'var(--soft)' : lulus ? '#2fc46b' : '#ff8fc0'}"/>${lulus === undefined ? '' :
     `<circle cx="14" cy="17" r="3" fill="#0e1630"/><circle cx="26" cy="17" r="3" fill="#0e1630"/><path d="${lulus ? 'M13 25q7 7 14 0' : 'M14 29q6-6 12 0'}" fill="none" stroke="#0e1630" stroke-width="2.5" stroke-linecap="round"/>`}</svg>`;
+  // Akun dan sinkron (Supabase). Kunci kosong di config.js = fitur mati.
+  const CFG = typeof SUPABASE !== 'undefined' && SUPABASE.url && SUPABASE.key ? SUPABASE : null;
+  let sb = null, akun = {email: null, pesan: ''};
+  const pasang = async () => {
+    if (!CFG || !navigator.onLine) return null;
+    if (!sb) try { sb = (await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm')).createClient(CFG.url, CFG.key); }
+    catch { throw new Error('Tidak bisa terhubung, coba lagi saat online'); }
+    return sb;
+  };
+  async function sinkron(pesan = 'Tersinkron') {
+    try {
+      const c = await pasang();
+      if (!c) { if (CFG) akun.pesan = 'Offline, akan sinkron nanti'; return; }
+      const {data: {session}} = await c.auth.getSession();
+      akun.email = session?.user.email ?? null;
+      if (!session) return;
+      const {data, error} = await c.from('skd_data').select('riwayat').maybeSingle();
+      if (error) throw error;
+      riwayat = gabung(riwayat, data?.riwayat || []); save('riwayat', riwayat);
+      const {error: e2} = await c.from('skd_data').upsert({user_id: session.user.id, riwayat, diubah: new Date().toISOString()});
+      if (e2) throw e2;
+      akun.pesan = pesan + ' · ' + new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
+    } catch (e) { akun.pesan = 'Gagal sinkron: ' + (e.message || e); }
+    if (/^#\/(riwayat|beranda)/.test(location.hash)) render();
+  }
+  const kartuAkun = () => !CFG ? '' : akun.email
+    ? `<div class="card mt row between"><div><b>${esc(akun.email)}</b><div class="dim small">${esc(akun.pesan || 'Tersambung')}</div></div><span class="row">${tombol('sinkron', 'Sinkron')}${tombol('keluar', 'Keluar', 'link')}</span></div>`
+    : `<div class="card mt"><h3>Simpan ke akun</h3><p class="dim small">Masuk supaya riwayat sama di HP dan laptop.</p>
+      <input id="em" class="inp" type="email" placeholder="Email" autocomplete="email"><input id="pw" class="inp" type="password" placeholder="Kata sandi (min. 6 karakter)" autocomplete="current-password">
+      <div class="row mt">${tombol('masuk', 'Masuk', 'primary')}${tombol('masuk', 'Daftar', '', 'data-baru="1"')}</div>${akun.pesan ? `<p class="no small mt">${esc(akun.pesan)}</p>` : ''}</div>`;
+
   const tombol = (act, label, cls = '', extra = '') => `<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
   const opsiHuruf = n => 'ABCDE'[n];
 
@@ -163,7 +198,7 @@ if (typeof document !== 'undefined') {
       }).join('')}</div></div>`;
     },
     riwayat() {
-      return `<h1>Riwayat</h1><p class="dim">20 sesi terakhir, tersimpan di perangkat ini.</p>` + (riwayat.length ? `<div class="list mt">${riwayat.map((s, x) => {
+      return `<h1>Riwayat</h1><p class="dim">20 sesi terakhir${CFG ? '.' : ', tersimpan di perangkat ini.'}</p>${kartuAkun()}` + (riwayat.length ? `<div class="list mt">${riwayat.map((s, x) => {
         const n = nilai(s);
         return `<a href="#/hasil/${x}"><span><b>${esc(s.judul)}</b><br><span class="dim small">${new Date(s.akhir).toLocaleString('id-ID')}</span></span><b class="${n.lulus === true ? 'ok' : n.lulus === false ? 'no' : ''}">${n.total}/${n.maks}</b></a>`;
       }).join('')}</div>` : `<div class="card mt">Belum ada sesi. <a href="#/beranda">Mulai tryout</a>.</div>`);
@@ -207,6 +242,19 @@ if (typeof document !== 'undefined') {
   const aksi = {
     tryout: d => mulai({waktu: !!d.waktu}),
     latih: d => mulai({sec: d.sec, sub: d.sub, jumlah: +d.n || 0}),
+    sinkron: () => { akun.pesan = 'Menyinkronkan…'; render(); sinkron(); },
+    keluar: async () => { await sb?.auth.signOut(); akun = {email: null, pesan: ''}; render(); },
+    masuk: async d => {
+      try {
+        const c = await pasang();
+        if (!c) throw new Error('Perlu internet');
+        const kirim = {email: $('#em').value.trim(), password: $('#pw').value};
+        const {data, error} = await (d.baru ? c.auth.signUp(kirim) : c.auth.signInWithPassword(kirim));
+        if (error) throw error;
+        if (!data.session) throw new Error('Cek email untuk konfirmasi, lalu masuk');
+        sinkron('Masuk berhasil');
+      } catch (e) { akun.pesan = e.message; render(); }
+    },
     ulang: d => mulai({daftar: daftarSalah(d.x ? [riwayat[+d.x]] : riwayat)}),
     saring: d => { saring = d.k; render(); },
     jawab: d => sesi.ans[sesi.cur] = +d.o,
@@ -261,5 +309,6 @@ if (typeof document !== 'undefined') {
     document.startViewTransition(() => render(true)).ready.catch(() => {}); // dilewati bila pindah lagi
   });
   setInterval(detik, 1000);
+  if (CFG) sinkron('Tersinkron');
   render();
 }

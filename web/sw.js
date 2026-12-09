@@ -1,6 +1,6 @@
 // Selalu ambil dari jaringan dulu (update langsung terasa), pakai salinan bila offline.
 const NAMA = 'skd';
-const FILE = ['./', 'index.html', 'style.css', 'app.js', 'soal.js', 'PlusJakartaSans.woff2', 'manifest.webmanifest', 'icon-192.png'];
+const FILE = ['./', 'index.html', 'style.css', 'app.js', 'soal.js', 'config.js', 'PlusJakartaSans.woff2', 'manifest.webmanifest', 'icon-192.png'];
 
 addEventListener('install', e => e.waitUntil(caches.open(NAMA).then(c => c.addAll(FILE)).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(clients.claim()));

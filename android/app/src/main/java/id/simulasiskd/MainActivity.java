@@ -14,7 +14,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        web.getSettings().setJavaScriptEnabled(true); // hanya memuat aset lokal, tanpa izin internet
+        web.getSettings().setJavaScriptEnabled(true); // memuat aset lokal; internet hanya untuk sinkron akun
         web.getSettings().setDomStorageEnabled(true);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());

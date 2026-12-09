@@ -1,6 +1,6 @@
 // node test.js
 const assert = require('assert'), fs = require('fs'), vm = require('vm');
-const src = ['web/soal.js', 'web/app.js'].map(f => fs.readFileSync(f, 'utf8')).join('\n');
+const src = ['web/soal.js', 'web/config.js', 'web/app.js'].map(f => fs.readFileSync(f, 'utf8')).join('\n');
 vm.runInNewContext(src + `
   assert.deepStrictEqual(Object.values(BANK).map(b => b.length), [60, 70, 90]);
   for (const [k, b] of Object.entries(BANK)) for (const q of b) {
@@ -20,6 +20,9 @@ vm.runInNewContext(src + `
   assert.strictEqual(nilai(s).lulus, true);
   assert.deepStrictEqual([poin('TKP', 4), poin('TWK', 1), poin('TIU', null)], [1, 0, 0]);
   assert.strictEqual(buatSesi({sec: 'TIU', jumlah: 15}).soal.length, 15);
+  const A = {akhir: 3}, B = {akhir: 2}, C = {akhir: 1};
+  assert.deepStrictEqual(gabung([A, C], [B, {akhir: 3}]).map(s => s.akhir), [3, 2, 1]);
+  assert.strictEqual(gabung(Array.from({length: 15}, (_, i) => ({akhir: i})), Array.from({length: 15}, (_, i) => ({akhir: 100 + i}))).length, 20);
   // soal salah: jawaban terbaru yang menentukan, kosong diabaikan
   const lama1 = {soal: [['TWK', 0], ['TIU', 1], ['TKP', 2], ['TKP', 3]], ans: [1, 2, 1, 2]};
   assert.strictEqual(String(daftarSalah([lama1])), 'TWK,0,TIU,1,TKP,3');

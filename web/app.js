@@ -212,7 +212,14 @@ if (typeof document !== 'undefined') {
   gelap.addEventListener('change', pakaiTema);
 
   pakaiTema();
-  addEventListener('hashchange', () => render(true));
+  // Animasi pindah halaman; arah geser mengikuti urutan tab. Browser lama langsung ganti tanpa animasi.
+  const TAB = ['beranda', 'latihan', 'riwayat', 'materi', 'ujian', 'hasil'];
+  addEventListener('hashchange', () => {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return render(true);
+    const tujuan = location.hash.split('/')[1] || 'beranda';
+    document.documentElement.dataset.arah = TAB.indexOf(tujuan) < TAB.indexOf(document.body.className) ? 'mundur' : 'maju';
+    document.startViewTransition(() => render(true)).ready.catch(() => {}); // dilewati bila pindah lagi
+  });
   setInterval(detik, 1000);
   render();
 }

@@ -82,3 +82,19 @@ dialog::backdrop{background:#050a1c99;backdrop-filter:blur(4px)}dialog p{margin-
   @keyframes naik{50%{translate:0 -6px}}
 }
 .list .row{flex-wrap:nowrap}
+
+/* animasi antar tab */
+nav{view-transition-name:menu}
+nav a[aria-current]{view-transition-name:pil}
+nav a,nav button{transition:transform .15s,background-color .2s}
+nav a:active,nav button:active{transform:scale(.88)}
+@media(prefers-reduced-motion:no-preference){
+  :root{--geser:36px}:root[data-arah=mundur]{--geser:-36px}
+  ::view-transition-old(root){animation:keluar .16s ease-in both}
+  ::view-transition-new(root){animation:masuk .34s cubic-bezier(.2,.8,.2,1) .06s both}
+  ::view-transition-group(pil),::view-transition-group(menu){animation-duration:.4s;animation-timing-function:cubic-bezier(.34,1.4,.64,1)}
+  nav a[aria-current] svg{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes keluar{to{opacity:0;translate:calc(var(--geser) * -1) 0}}
+  @keyframes masuk{from{opacity:0;translate:var(--geser) 0}}
+  @keyframes pop{0%{scale:.5;rotate:-18deg}}
+}
